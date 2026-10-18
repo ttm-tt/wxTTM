@@ -1023,6 +1023,9 @@
     <None Include="..\changes.html">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="CheckVersion.ps1">
+      <Filter>Resource Files</Filter>
+    </None>
     <None Include="..\current.txt">
       <Filter>Resource Files</Filter>
     </None>

@@ -386,6 +386,10 @@ rem echo Sign TTM32.exe
 rem "$(WindowsSdkDir)\bin\$(PreferredToolArchitecture)\signtool.exe" sign /a /n "Christoph Theis" /d "Table Tennis Manager" $(TargetPath)
 </Command>
     </PostBuildEvent>
+    <PreBuildEvent>
+      <Message>Check version in TT32App.cpp against current.txt</Message>
+      <Command>powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)CheckVersion.ps1" "$(ProjectDir)..\current.txt" "$(ProjectDir)wx\TT32App.cpp"</Command>
+    </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Noopt|Win32'">
     <ClCompile>
@@ -481,6 +485,10 @@ rem echo Sign TTM32.exe
 rem "$(WindowsSdkDir)\bin\$(PreferredToolArchitecture)\signtool.exe" sign /a /n "Christoph Theis" /d "Table Tennis Manager" $(TargetPath)
 </Command>
     </PostBuildEvent>
+    <PreBuildEvent>
+      <Message>Check version in TT32App.cpp against current.txt</Message>
+      <Command>powershell -NoProfile -ExecutionPolicy Bypass -File "$(ProjectDir)CheckVersion.ps1" "$(ProjectDir)..\current.txt" "$(ProjectDir)wx\TT32App.cpp"</Command>
+    </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Noopt|x64'">
     <ClCompile>
@@ -977,6 +985,7 @@ rem "$(WindowsSdkDir)\bin\$(PreferredToolArchitecture)\signtool.exe" sign /a /n 
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug Lib|x64'">true</ExcludedFromBuild>
     </None>
+    <None Include="CheckVersion.ps1" />
     <None Include="..\current.txt">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug Lib|Win32'">true</ExcludedFromBuild>
