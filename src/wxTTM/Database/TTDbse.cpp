@@ -947,7 +947,16 @@ bool  TTDbse::BackupDatabase(const wxString &fileName)
   free(tmp);
 
   if (!IsBackupAllowed(name))
+  {
+    infoSystem.Error(_("User %s is missing the permission BACKUP DATABASE on database %s"),
+                     GetUsername().wx_str(), name.wx_str());
     return false;
+  }
+
+  // Entfernter Server: Backup am Server und Datei per SQL holen.
+  // fileName ist dann ein Pfad am Client.
+  if (!IsLocal())
+    return BackupRemoteDatabase(fileName);
     
   Statement *stmt = defaultConnection->CreateStatement();
   
@@ -985,9 +994,18 @@ bool  TTDbse::BackupRemoteDatabase(const wxString &localFile)
   if (!defaultConnection)
     return false;
 
+  // BACKUP DATABASE wurde schon in BackupDatabase geprueft
   wxString name = GetDatabase();
-  if (name.IsEmpty() || !IsBackupAllowed(name))
+  if (name.IsEmpty())
     return false;
+
+  // Die Datei wird per OPENROWSET(BULK ...) vom Server geholt
+  if (!IsBulkOperationAllowed())
+  {
+    infoSystem.Error(_("User %s is missing the server permission ADMINISTER BULK OPERATIONS"),
+                     GetUsername().wx_str());
+    return false;
+  }
 
   Statement *stmtPtr = NULL;
   ResultSet *resPtr  = NULL;
@@ -1231,6 +1249,40 @@ bool TTDbse::IsBackupAllowed(const wxString &name)
   }
 
   if (!resPtr || !resPtr->Next() || !resPtr->GetData(1, allowed))
+    allowed = false;
+
+  delete resPtr;
+  delete stmtPtr;
+
+  return allowed;
+}
+
+
+// Darf der User OPENROWSET(BULK ...) verwenden? Server-Recht
+// ADMINISTER BULK OPERATIONS (bulkadmin, sysadmin oder direktes GRANT)
+bool TTDbse::IsBulkOperationAllowed()
+{
+  bool allowed = false;
+  if (!defaultConnection)
+    return false;
+
+  Statement* stmtPtr = defaultConnection->CreateStatement();
+  ResultSet* resPtr;
+
+  wxString str =
+    "SELECT HAS_PERMS_BY_NAME(NULL, NULL, 'ADMINISTER BULK OPERATIONS')";
+
+  try
+  {
+    resPtr = stmtPtr->ExecuteQuery(str);
+  }
+  catch (SQLException& e)
+  {
+    infoSystem.Exception(str, e);
+    resPtr = nullptr;
+  }
+
+  if (!resPtr || !resPtr->Next() || !resPtr->GetData(1, allowed) || resPtr->WasNull())
     allowed = false;
 
   delete resPtr;

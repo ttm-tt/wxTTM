@@ -1458,7 +1458,8 @@ bool  CTT32App::CreateTournament(
   ((CMainFrame *) m_pMainWnd)->SetDefaultGR(GetDefaultGR());
   ((CMainFrame *) m_pMainWnd)->SetDefaultNA(GetDefaultNA());
   
-  if (Connection::IsLocalAddress(server))
+  // Automatisches Backup nur lokal und nur, wenn der User es auch darf
+  if (Connection::IsLocalAddress(server) && TTDbse::instance()->IsBackupAllowed())
   {
     Connect(wxEVT_TIMER, wxTimerEventHandler(CTT32App::OnTimer), NULL, this);
     m_backupTimer.Start(GetBackupTime() * 60 * 1000, false);
@@ -1639,7 +1640,8 @@ bool  CTT32App::OpenTournament(const wxString &name)
   ((CMainFrame *) m_pMainWnd)->SetDefaultGR(GetDefaultGR());
   ((CMainFrame *) m_pMainWnd)->SetDefaultNA(GetDefaultNA());
   
-  if (connStr.find(wxString("localhost")) != wxString::npos)
+  // Automatisches Backup nur lokal und nur, wenn der User es auch darf
+  if (connStr.find(wxString("localhost")) != wxString::npos && TTDbse::instance()->IsBackupAllowed())
   {
     Connect(wxEVT_TIMER, wxTimerEventHandler(CTT32App::OnTimer), NULL, this);
     m_backupTimer.Start(GetBackupTime() * 60 * 1000, false);
@@ -1729,6 +1731,12 @@ void CTT32App::ImportOnlineEntries()
 // -----------------------------------------------------------------------
 void CTT32App::BackupDatabase()
 {
+  if (!TTDbse::instance()->GetDefaultConnection())
+  {
+    infoSystem.Error(_("Database is not open"));
+    return;
+  }
+
   time_t t = time(NULL);
   struct tm *tm = localtime(&t);
   
@@ -1757,7 +1765,6 @@ void CTT32App::BackupDatabase()
   dbPath.Normalize();
 
   bool local = TTDbse::instance()->IsLocal();
-  bool res;
 
   if (local)
   {
@@ -1772,19 +1779,16 @@ void CTT32App::BackupDatabase()
       // Just in case
       tmpName.SetExt("bak");
     }
-
-    m_pMainWnd->SetCursor(wxCURSOR_WAIT);
-    res = TTDbse::instance()->BackupDatabase(tmpName.GetFullPath());
   }
   else
   {
     // Remote: Backup am Server, Uebertragung per SQL in eine temp. Datei
     // neben dem Ziel, danach wie lokal umbenennen bzw. zippen
     tmpName = wxFileName(saveName.GetPath(), wxString("tmp-") + saveName.GetName() + ".bak");
-
-    m_pMainWnd->SetCursor(wxCURSOR_WAIT);
-    res = TTDbse::instance()->BackupRemoteDatabase(tmpName.GetFullPath());
   }
+
+  m_pMainWnd->SetCursor(wxCURSOR_WAIT);
+  bool res = TTDbse::instance()->BackupDatabase(tmpName.GetFullPath());
 
   if (res && saveName.GetExt() == "zip")
   {

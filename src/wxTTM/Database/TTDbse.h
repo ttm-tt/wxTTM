@@ -56,7 +56,6 @@ class  TTDbse
     bool CloseDatabase();
     
     bool BackupDatabase(const wxString &fileName);
-    bool BackupRemoteDatabase(const wxString &localFile);
     
     bool RestoreDatabase(const wxString &fileName, const wxString &dir);
 
@@ -93,6 +92,9 @@ class  TTDbse
     // Test if tournament has finished
     bool IsFinished() const;
 
+    // Darf der User ein Backup der aktuellen DB machen (ohne Fehlermeldung)
+    bool IsBackupAllowed() {return IsBackupAllowed(GetDatabase());}
+
   private:
     // Rollen fuer DB erzeugen
     bool  CreateRoles();
@@ -107,7 +109,12 @@ class  TTDbse
 
     wxString GetDsnPart(const wxString &part) const;
 
+    // Backup von einem entfernten Server, wird von BackupDatabase aufgerufen
+    bool BackupRemoteDatabase(const wxString &localFile);
+
+    // Rechte fuer Backup: BACKUP DATABASE bzw. (remote) ADMINISTER BULK OPERATIONS
     bool IsBackupAllowed(const wxString & name);
+    bool IsBulkOperationAllowed();
 
   private:
     wxString  strDsn;
