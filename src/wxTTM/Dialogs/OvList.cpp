@@ -635,11 +635,14 @@ void COvList::SwapTable(short row, short oldTable, short newTable)
   OvItem* newItemPtr = m_gridCtrl->GetItem(row, newCol);
   OvItem* oldItemPtr = m_gridCtrl->GetItem(row, oldCol);
 
-  if (!oldItemPtr)
+  // Beide Tische leer: nichts zu tun
+  if (!oldItemPtr && !newItemPtr)
     return;
 
-  // Neuen Tisch setzen und printed Flag zuruecksetzen
-  SetTable(oldItemPtr, newTable);
+  // Neuen Tisch setzen und printed Flag zuruecksetzen.
+  // Der alte Tisch kann leer sein, wenn ein leerer Tisch verschoben wird
+  if (oldItemPtr)
+    SetTable(oldItemPtr, newTable);
 
   if (newItemPtr)
   {
@@ -1644,9 +1647,15 @@ void COvList::OnCellBeginDrag(wxGridEvent &)
   // under the mouse after it moved, which can already be the neighbour
   wxGridCellCoords from(m_gridCtrl->GetGridCursorRow(), m_gridCtrl->GetGridCursorCol());
 
+  if (from.GetRow() < 0 || from.GetCol() < 0)
+    return;
+
+  // Empty tables can be dragged, too: they swap with the match on the target.
+  // But not the "n Mts." cells and not an empty "No Table" (column 0 if shown)
   OvItem *itemPtr = m_gridCtrl->GetItem(from.GetRow(), from.GetCol());
-  if (!itemPtr || !itemPtr->mt.mtID)
-    return;   // handled: no drag for empty cells or "n Mts." cells
+  bool noTable = (m_fromTable == 0 && from.GetCol() == 0);
+  if (itemPtr ? !itemPtr->mt.mtID : noTable)
+    return;   // handled: no drag
 
   wxWindow *gridWin = m_gridCtrl->GetGridWindow();
 
@@ -1657,13 +1666,16 @@ void COvList::OnCellBeginDrag(wxGridEvent &)
     wxMemoryDC dc(bmp);
     wxRect rect(wxPoint(0, 0), cellRect.GetSize());
 
-    dc.SetBrush(wxBrush(itemPtr->GetBkColor()));
+    dc.SetBrush(wxBrush(itemPtr ? itemPtr->GetBkColor() : m_gridCtrl->GetLabelBackgroundColour()));
     dc.SetPen(*wxTRANSPARENT_PEN);
     dc.DrawRectangle(rect);
 
-    dc.SetPen(wxPen(itemPtr->GetFgColor()));
-    dc.SetFont(m_gridCtrl->GetDefaultCellFont());
-    itemPtr->DrawItem(&dc, rect);
+    if (itemPtr)
+    {
+      dc.SetPen(wxPen(itemPtr->GetFgColor()));
+      dc.SetFont(m_gridCtrl->GetDefaultCellFont());
+      itemPtr->DrawItem(&dc, rect);
+    }
 
     dc.SetBrush(*wxTRANSPARENT_BRUSH);
     dc.SetPen(wxPen(*wxBLACK, 2));
@@ -1900,7 +1912,7 @@ void COvList::EndDrag(bool drop)
   m_gridCtrl->SetInsertSide(0);
   m_dragInsertGap = -1;
 
-  if (drop && itemPtr && gap >= 0)
+  if (drop && gap >= 0)
   {
     // The gaps right before and after the source don't move anything
     int toCol = (gap > fromCol ? gap - 1 : gap);
@@ -1909,8 +1921,8 @@ void COvList::EndDrag(bool drop)
 
     m_gridCtrl->SetGridCursor(row, toCol);   // where the match is now
   }
-  else if (drop && itemPtr && col != fromCol)
-    OnDropMatch(itemPtr->mt.mtID, row, col);
+  else if (drop && col != fromCol)
+    OnDropMatch(itemPtr ? itemPtr->mt.mtID : 0, row, col);   // 0: empty table
   else
     m_gridCtrl->SetGridCursor(m_dragFrom);   // cancelled or not moved
 
