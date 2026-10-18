@@ -548,9 +548,9 @@ void CMtUnscheduled::OnUpdate(CRequest *reqPtr)
     return;
 
   mt.SelectById(reqPtr->id, mtList.cpType);
-  if (!mtList.Next())
+  if (!mt.Next())
     return;
-  mtList.Close();
+  mt.Close();
 
   MtUnscheduledItem *itemPtr = (MtUnscheduledItem *) m_listCtrl->FindListItem(reqPtr->id);
   if (itemPtr)
