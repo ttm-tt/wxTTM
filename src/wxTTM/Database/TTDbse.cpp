@@ -77,7 +77,7 @@
 
 #include  "Res.h"
 
-#define  DB_VERSION  187
+#define  DB_VERSION  188
 
 unsigned TTDbse::DbVersion = DB_VERSION;
 
