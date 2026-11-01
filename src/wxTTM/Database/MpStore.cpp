@@ -468,7 +468,7 @@ bool MpStore::Update()
   PreparedStatement *stmtPtr = 0;
 
   wxString str = "UPDATE MpRec "
-                    "SET mpName = ?, mpDesc = ? "
+                    "SET mpName = ?, mpDesc = ?, mpCount = ? "
                     "WHERE mpID = ?";
 
   try
@@ -479,7 +479,8 @@ bool MpStore::Update()
 
     stmtPtr->SetData(1, mpName);
     stmtPtr->SetData(2, mpDesc);
-    stmtPtr->SetData(3, &mpID);
+    stmtPtr->SetData(3, &mpCount);
+    stmtPtr->SetData(4, &mpID);
 
     stmtPtr->Execute();   
     
